@@ -1,25 +1,48 @@
-# OpenNPU Architecture Notes
+# OpenNPU 架构草案
 
-Last updated: 2026-11-25
+2026-12-12 · V1.0 设计练习。当前没有已验证的硬件实现。下列时序用于手推和比较，最终接口须结合学习者推导及真实波形更新。[架构图](../../README.md) · [决策记录](decisions.md)
 
-## Status
+## 数值与数据路径
 
-No architecture has been implemented or verified. The items below are scope boundaries inherited from the project plan, not frozen design decisions.
+以单时钟、两个 4×4 有符号 INT8 矩阵为首个算例。输出 `C[i,j] = Σ A[i,k] × B[k,j]`，k 从 0 到 3。乘积范围为 −16256 到 16384，16 位有符号数可表示。四项和范围为 −65024 到 65536，17 位有符号数的上界仅为 65535。V1.0 选择 INT32 累加并原样写回。先核对乘积符号扩展和表达式位宽，扩大 K 或加入偏置时重算范围。
 
-## Planned evolution
+Python 模型用宽整数独立计算，避免在窄类型相乘后才扩位。首版不缩回 INT8。小数位、重定标、舍入、饱和和量化误差在 V2.0 模型映射时定义。
 
-1. A signed INT8 multiply-accumulate building block with an explicitly justified accumulator width.
-2. A matrix-multiplication datapath and Python reference model.
-3. A verified 4 by 4 systolic array with documented dataflow and cycle timing.
-4. CNN operators, activation, and quantization suitable for the existing one-dimensional model.
-5. Local buffers and later BRAM, AXI, DMA, and optional double buffering.
+## 候选方案 · 输出驻留
 
-## Questions to decide later
+每个 PE 暂存一个输出的部分和，A 向右传，B 向下传。先假定每跳一拍、没有停顿，首对操作数在拍 0 到达左上 PE。A[i,k] 在拍 i+k 从左侧进入，B[k,j] 在拍 j+k 从上方进入，于是它们在拍 i+j+k 相遇。无效拍不得改变部分和。
 
-- Verilog versus SystemVerilog boundary.
-- Exact fixed-point and accumulator formats, saturation or wraparound behavior, and rounding mode.
-- Weight-stationary, output-stationary, or another dataflow for the first array.
-- Interface and handshake conventions.
-- Target FPGA board, clock target, and resource constraints.
+| 2×2、K=2 的拍号 | PE(0,0) | PE(0,1) | PE(1,0) | PE(1,1) |
+| --- | --- | --- | --- | --- |
+| 0 | k=0 | 空 | 空 | 空 |
+| 1 | k=1 | k=0 | k=0 | 空 |
+| 2 | 空 | k=1 | k=1 | k=0 |
+| 3 | 空 | 空 | 空 | k=1 |
 
-Decisions must be made after the prerequisite lesson, with the learner explaining the tradeoff before code is accepted.
+4×4、K=4 时最后一对操作数理论上在拍 9 相遇。拍 0 到拍 9 共 10 个输入处理拍，未含缓冲读延迟、额外流水级、写回和读出。实际端到端周期应从波形另算。比较权重驻留方案时，先说明哪一类数据需要搬动、部分和放在哪、需要多少端口。
+
+## 控制与存储练习
+
+1. 分别装载 Input Buffer 与 Weight Buffer，明确矩阵行列顺序和地址。每类各存 16 个 INT8。Output Buffer 容纳 16 个 INT32。
+2. 约定只在空闲时接受启动，明确忙时请求是拒绝还是排队。先清部分和和旧有效位，再发出读地址和错拍数据。
+3. 满负荷时每拍最多需 4 个 A 和 4 个 B。比较寄存器、宽字和分组 BRAM 的端口、延迟与布线代价。将有效位与数据延迟对齐。
+4. 停止送数后排空阵列，逐项或分组写回。待最后一次有效写入完成，才允许报告所有结果可读。验证复位中断、下次启动和最后一项的读取。
+5. 记录接受启动、首次有效输入、最后一项可读、下一次可接受启动的沿号。区分计算时间、接口延迟与连续任务间隔。
+
+## 分层验证计划
+
+下表是待执行的测试设计。先用手算检验参考模型，再把相同的输入送给 RTL。固定随机种子仅用于复现，保留实际输入矩阵可以避免工具变化影响复测。
+
+| 层次 | 刺激与检查 | 失败时先看哪里 |
+| --- | --- | --- |
+| MAC 与 PE | 比较零、异号、同号极值、禁用、清零后重算。每拍检查有效位与部分和 | 符号扩展、使能和清零优先级 |
+| 参考模型与比较器 | 手算非对称 2×2 矩阵，刻意改坏一个输出。比较器应定位行列并判失败 | 行列顺序、输出长度、漏比较和未知值 |
+| 4×4 阵列 | 左右分别乘单位矩阵，再做单点非零测试。仅 A[1,2] 和 B[2,3] 非零时，只有 C[1,3] 应非零，索引从 0 开始 | 先查该 PE 两个输入的 k 是否对齐，再查每个 PE 是否完成四次有效 MAC |
+| 三类缓冲 | 用各不相同的数据填满 16 个位置，检查首尾地址、读延迟和写使能 | 分组映射、地址和数据错拍、覆盖未读结果 |
+| 顶层 | 连续提交两组不同矩阵，另测忙时请求和中途复位。仅通过顶层端口读回，每次有效任务都要核对 16 项 | 启动接受条件、残留有效位、最后一次写入和完成信号 |
+
+失败时在[实验日志](test-log.md)记录输入、预期、实际、首次偏差坐标或周期。修复后先重跑原失败样例，再回归受影响层次。板测与综合结果另列。
+
+## 实现前需由学习者确认
+
+Verilog 与 SystemVerilog 的使用范围、复位方式、清零和使能优先级、转发寄存器位置、数据驻留策略、读写接口和握手、目标器件与周期约束。先画逐拍表，写出测试判据，再把选型理由补入决策日志。V2.0 再评估卷积、AXI、DMA 与双缓冲。

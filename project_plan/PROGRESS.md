@@ -1,33 +1,60 @@
-# Learning and Development Progress
+# 学习与开发进度
 
-Last updated: 2026-11-25
+最近更新 **2026-12-12** · V1.0 / W1 启动周末 · 当前停在 **第 1.1 节重讲后的理解检查**。下一步先闭卷做[七道诊断题](docs/lessons/01_01.md)，再预测半加器的四组输出。不要跳到完整 NPU 编码。
 
-## Current checkpoint
+[实习周计划](internship/INTERNSHIP_PLAN.md) · [长期路线与课程](long_term/LONG_TERM_PLAN.md) · [知识地图](KNOWLEDGE_MAP.md) · [项目背景](PROJECT_CONTEXT.md)
 
-The learner requested a restart from zero. Lesson 1.1 was retaught from current and charge carriers through CMOS and the half-adder. Understanding remains unconfirmed, and the Vivado half-adder experiment remains unconfirmed. Lesson 1.2 is planned.
+## 已有证据
 
-## Status table
+- [x] 2026-11-25 第 1.1 节已从零重讲，留有[课程笔记](docs/lessons/01_01.md)及检查题。这里只确认讲授。
+- [x] 已创建并克隆仓库。核对了本地 `main`、Git 历史、链接到目标仓库的 `origin` 和 MIT 许可。学习者确认已用 VS Code 打开项目。
+- [x] 2026-12-12 查询了 Git、Python 和 Vivado 版本，见[环境记录](docs/test-log.md)。版本查询不代表能完成仿真或综合。
 
-| Item | Planned | Taught | Understood | Implemented | Verified | Evidence or next action |
-|---|---:|---:|---:|---:|---:|---|
-| 1.1 Semiconductor transistor and chip overview | Yes | Yes | Not confirmed | N/A | N/A | Review the short exercises in `docs/lessons/01_01_from_zero.md` |
-| Half-adder RTL exercise | Yes | Yes | Not confirmed | Not confirmed | No | Create or locate the source and testbench, then record the run |
-| 1.2 Intrinsic N-type and P-type semiconductors | Yes | No | No | N/A | N/A | Begin after reviewing the checkpoint |
-| OpenNPU V1 signed INT8 MAC | Yes | No | No | No | No | Deferred until arithmetic and RTL foundations are ready |
-| Git repository | Yes | N/A | N/A | No | No | Current folder is not a Git repository; initialize only after learner confirmation |
+## 正在进行与下一步
 
-## Files changed in this session
+- [ ] W1 检查空穴运动、栅极控制、CMOS 反相器、半加器和 MAC，记录原答、纠错、复测。
+- [ ] 查找或独立编写半加器和最小 Testbench，跑全四组输入，记录波形与工具步骤。
+- [ ] W2 根据错题补第 1.2 节，练习寄存器、补码和有符号乘法。
+- [ ] W3–W4 完成 MAC 和 PE 单元验证，手推 FIFO 和 FSM。
+- [ ] W5–W8 完成 Python 模型、自动对拍、2×2 推导及 4×4 阵列验证。
+- [ ] W9–W10 完成三类缓冲、顶层 FSM、集成回归、Vivado 综合和报告分析。
+- [ ] W11–W12 复现冻结版本，完成有证据的英文 README、简历、两次模拟及复测。
 
-- Added the from-zero Lesson 1.1 notes and updated the course checkpoint and cross-chat context.
-- RTL and simulation status are unchanged. No simulation was run in this session.
+## 接下来七天 · 每天 3 小时
 
-## Unresolved questions
+日期按 2026-12-12 起连续七天计算。首两天直接填写[诊断题与半加器预测表](docs/lessons/01_01.md)，实跑结果记入[实验日志](docs/test-log.md)。W2 的 12/19 用于补漏或自测，12/20 保留机动。任何一天卡住，都应记录实际结果和下一步排查方法。
 
-1. Can the learner explain hole motion and the role of the MOSFET gate after the restart?
-2. Was the half-adder entered and simulated in Vivado? If yes, what files, device or board, Vivado version, and simulation result exist?
-3. Which operating system and development tools will be used for later local verification?
-4. Should this folder be initialized as the OpenNPU Git repository, and what visibility and license are desired?
+| 日期 | 理论 60 分钟 | 工程与验证 90 分钟 | 面试复盘 30 分钟 |
+| --- | --- | --- | --- |
+| 12/12 周六 | 先做七道题，再对照笔记纠错 | 手填 `00/01/10/11` 的 Sum、Carry，画门电路，列激励和采样顺序。核对已有实验文件 | 不看笔记解释为什么两个 1 相加要两位，标出最不确定的一题 |
+| 12/13 周日 | 组合逻辑、连续赋值、设计与测试平台的分工 | 自写或检查半加器及自检 Testbench，用 Vivado 行为仿真比四组输出，保存日志和波形 | 解释激励后为何要等输出稳定，复述失败或通过依据 |
+| 12/14 周一 | 按错题补空穴与栅极，进入 1.2 本征硅、能带、N/P 型 | 对照半加器画带复位和使能的寄存器，预测复位、写入、保持三种行为 | 口述掺杂与电中性，再解释组合电路和寄存器的区别 |
+| 12/15 周二 | 阻塞与非阻塞赋值、时钟沿、复位优先级 | 独立写小计数器，比较连续使能、暂停、复位和回绕的预期与波形 | 手推两级寄存器连续两个时钟沿的输出 |
+| 12/16 周三 | 补码、符号扩展、定点小数位和溢出 | 手算 −128、−1、0、127 的表示和典型乘积，用 Python 整数复核并列边界表 | 说明为什么先扩位再运算，举一个无符号误读的例子 |
+| 12/17 周四 | 乘法位宽、累加上界、舍入与饱和 | 手算含负数的四项点积，用 Python 逐项检查部分和，比较最小安全位宽与 INT32 | 分别计算四次 127 × 127 和四次 (−128) × (−128) 的和。哪一种超过 17 位有符号范围？ |
+| 12/18 周五 | 数据通路、控制优先级、流水延迟 | 画 MAC 接口和寄存器，列复位、清零、禁用、连续累加的期望表，暂不写完整模块 | 90 秒讲 MAC 如何工作，整理错题、证据与下周第一项练习 |
 
-## Immediate next step
+## 每周复盘
 
-Use the short exercises to check understanding, then continue with Lesson 1.2 in Chinese through intrinsic silicon, energy bands, and N-type and P-type doping.
+周末先按[周计划](internship/INTERNSHIP_PLAN.md)核验交付，再更新[知识掌握程度](KNOWLEDGE_MAP.md)和[面试复测题](internship/INTERVIEW_PREP.md)。机动时间按实际使用计入总用时，未开始的任务不填成零耗时。
+
+| 周次 | 计划任务 + 机动 | 实际用时 | 验收依据 | 还讲不清的点 | 下周先做 |
+| --- | --- | --- | --- | --- | --- |
+| W1 | 6 + 0 小时 | 待记 | 待附作答及四组仿真结果 | 待诊断 | 按错题补基础，实验未通过先定位原因 |
+
+## 知识与验证状态
+
+| 对象 | 知识状态 | 实现与验证 | 缺口或判据 |
+| --- | --- | --- | --- |
+| 第 1.1 节 | 已讲授，理解待检查 | 讲义有示例 | 留下独立作答和订正 |
+| 半加器 | 示例已讲授 | 个人实现待确认，仓库无运行记录 | 需四组实测、工具版本和可复现步骤 |
+| 第 1.2 节 | 待讲授 | 不适用 | 能解释多数、少数载流子与整体电中性 |
+| Verilog / FSM / FPGA | 有过项目经验，独立能力待复测 | 过往项目不计为本项目验证 | 用计数器和波形复测 |
+| MAC、PE、阵列、缓冲、顶层 | 计划中 | 仓库未见 RTL、模型或自检结果 | 按[周计划](internship/INTERNSHIP_PLAN.md)逐项附证据 |
+| 综合、时序与上板 | 待学 | 未见综合、实现或板测报告 | 目标器件、时钟及板卡条件待定 |
+
+## 阻塞和记录方式
+
+- 目前不清楚仓库外是否有半加器源文件或仿真记录。找到后先核对版本和四组输出，否则按计划完成最小实验。
+- Vivado 未直接出现在当前 PowerShell 的 PATH 中，已通过安装路径查询版本。使用 GUI 或对应 Tcl Shell 即可。仿真流程待实跑，板卡暂不阻塞基础练习。
+- 每次结束补充「日期 / 实际用时 / 独立作答 / 文件或波形 / 测试状态 / 卡点 / 下一步」。已讲授、已理解、已实现、已验证分别记录。有失败时保留失败输入和修复后的复测证据。
